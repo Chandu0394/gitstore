@@ -28,12 +28,12 @@ GitHub search + seeds.txt ─► sync_catalog.py (Actions) ─► data/index.jso
 | Part | What it does |
 | :--- | :--- |
 | `sync_catalog.py` | Finds repos, reads their latest 10 releases, classifies platform, architecture and category, extracts icon and screenshots, writes the JSON. Python standard library only. |
-| `.github/workflows/sync.yml` | Every 2 hours (recently pushed repos) and once a day (wider search plus refresh). Publishes to `gh-pages`. Also republishes when the site files change on `main`. |
+| `.github/workflows/sync.yml` | Every 2 hours (recently pushed repos) and once a day (wider search plus refresh). Publishes to `gh-pages`. Also republishes when the site files change on your default branch (`main` or `master`). |
 | `index.html`, `styles.css`, `app.js`, `sw.js`, `manifest.webmanifest`, `icons/` | The storefront. No build step, no dependencies. |
 | `seeds.txt` | Apps that are always included (they skip the star threshold and the daily cap). |
 | `blocklist.json` | Repos or whole owners that are never included. Anything already in the catalog is removed on the next sync. |
 | `.github/ISSUE_TEMPLATE/` | "Submit an app" and "Report a broken link" forms. |
-| `data/` in `main` | A small sample catalog for local development. The live catalog lives on `gh-pages`. |
+| `data/` on the default branch | A small sample catalog for local development. The live catalog lives on `gh-pages`. |
 
 ## Set it up
 
@@ -45,7 +45,7 @@ GitHub search + seeds.txt ─► sync_catalog.py (Actions) ─► data/index.jso
 
 ### Why `gh-pages`
 
-The catalog changes constantly, and committing it to `main` would bury your code history in bot commits and make the repo grow without limit. Instead each run restores the last catalog from `gh-pages`, updates it, and force-pushes **one** commit back. `main` only ever holds source code. A run that changes nothing publishes nothing.
+The catalog changes constantly, and committing it to your default branch would bury your code history in bot commits and make the repo grow without limit. Instead each run restores the last catalog from `gh-pages`, updates it, and force-pushes **one** commit back. The default branch only ever holds source code. A run that changes nothing publishes nothing.
 
 ## Growth and limits
 
@@ -107,7 +107,7 @@ Opening `index.html` directly from disk will not work, because browsers block `f
 - GitStore does not scan files for malware. It shows the SHA-256 when published and links to VirusTotal. Users should still check the source.
 - GitHub has no ratings or reviews, so GitStore shows stars and download counts instead. The download count is the total over the app's latest releases, not all time.
 - Categories and the 12-word pitch are automatic and sometimes imperfect. Use `blocklist.json` to remove bad entries.
-- GitHub pauses scheduled workflows in a public repository after 60 days without repository activity. Commits to `main` count as activity.
+- GitHub pauses scheduled workflows in a public repository after 60 days without repository activity. Commits to the default branch count as activity.
 - If the site does not update after a sync, check that **Pages** is set to the `gh-pages` branch.
 
 ## Submissions
