@@ -1,0 +1,105 @@
+name: Sync and publish
+
+# The catalog (data/) is generated here and published to the `gh-pages` branch as ONE force-pushed
+# commit, so `main` only ever holds source code and its history stays clean. The previous catalog is
+# restored from `gh-pages` at the start of each run, so growth is incremental.
+on:
+  schedule:
+    - cron: "17 */2 * * *"   # freshness sync, every 2 hours
+    - cron: "43 3 * * *"     # daily refresh, 03:43 UTC
+  push:
+    branches: [main]
+    paths:                   # a site change republishes the existing catalog without syncing
+      - index.html
+      - styles.css
+      - app.js
+      - sw.js
+      - manifest.webmanifest
+      - icons/**
+      - .github/workflows/sync.yml
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "fresh = recently pushed repos, daily = wider search + refresh existing apps"
+        type: choice
+        options: [fresh, daily]
+        default: daily
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gitstore-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore previous catalog from gh-pages
+        run: |
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git fetch --depth=1 origin gh-pages
+            echo "OLD_TREE=$(git rev-parse FETCH_HEAD^{tree})" >> "$GITHUB_ENV"
+            # replace the sample data in main with the last published catalog
+            rm -rf data
+            git archive FETCH_HEAD data | tar -x
+            echo "Restored $(ls data/apps 2>/dev/null | wc -l) apps from gh-pages"
+          else
+            echo "No gh-pages branch yet: starting from the sample data in main."
+          fi
+
+      - name: Choose mode
+        id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_MODE: ${{ inputs.mode }}
+        run: |
+          if [ "$EVENT" = "push" ]; then
+            echo "mode=none" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT" = "workflow_dispatch" ]; then
+            echo "mode=$INPUT_MODE" >> "$GITHUB_OUTPUT"
+          elif [ "$SCHEDULE" = "43 3 * * *" ]; then
+            echo "mode=daily" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=fresh" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Sync catalog
+        if: steps.mode.outputs.mode != 'none'
+        env:
+          MODE: ${{ steps.mode.outputs.mode }}
+        run: python sync_catalog.py --mode "$MODE"
+
+      - name: Build site folder
+        run: |
+          mkdir -p _site
+          cp index.html styles.css app.js sw.js manifest.webmanifest .nojekyll _site/
+          [ -d icons ] && cp -r icons _site/icons
+          cp -r data _site/data
+
+      - name: Publish to gh-pages (single commit, history never grows)
+        run: |
+          cd _site
+          git init -q -b gh-pages
+          git config user.name "gitstore-bot"
+          git config user.email "gitstore-bot@users.noreply.github.com"
+          git add -A
+          NEW_TREE=$(git write-tree)
+          if [ "$NEW_TREE" = "${OLD_TREE:-none}" ]; then
+            echo "Nothing changed since the last publish."
+            exit 0
+          fi
+          git commit -q -m "publish $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${REPO}.git" gh-pages

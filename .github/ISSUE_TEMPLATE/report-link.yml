@@ -1,0 +1,29 @@
+name: Report a broken link or wrong info
+description: A download fails, the wrong file is offered, or the details are wrong.
+title: "[Report] "
+labels: ["report"]
+body:
+  - type: input
+    id: app
+    attributes:
+      label: App
+      description: owner/repo of the app in GitStore.
+    validations:
+      required: true
+  - type: dropdown
+    id: problem
+    attributes:
+      label: What is wrong?
+      options:
+        - Download link is broken (404)
+        - Wrong file offered for my device
+        - Wrong category, icon or description
+        - App is unsafe, abandoned or should be removed
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Your device and OS, the version you selected, and what happened.

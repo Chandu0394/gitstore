@@ -1,0 +1,7 @@
+# Apps that are always included, one per line (owner/repo or a GitHub URL).
+# Use this for apps the topic search does not find, and for approved "Submit an app" issues.
+# Lines starting with # are ignored.
+
+localsend/localsend
+TeamNewPipe/NewPipe
+notepad-plus-plus/notepad-plus-plus

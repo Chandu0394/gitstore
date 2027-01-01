@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitStore - open-source apps, straight from GitHub Releases</title>
+<meta name="description" content="Browse open-source Android, Windows, macOS and Linux apps. Pick a version and download directly from the official GitHub Release. Nothing is re-hosted.">
+<meta name="theme-color" content="#0b0e14">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; connect-src 'self' https://api.github.com; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta property="og:type" content="website">
+<meta property="og:title" content="GitStore - open-source apps, straight from GitHub Releases">
+<meta property="og:description" content="Discover open-source apps and download them directly from GitHub Releases.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%235b6cff'/%3E%3Cpath d='M20 24h24l-3 20H23z' fill='none' stroke='white' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M26 24a6 6 0 0 1 12 0' fill='none' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="styles.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#grid">Skip to apps</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="./" aria-label="GitStore home">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.5 11h-11z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg></span>
+      <span class="brand-name">GitStore</span>
+    </a>
+
+    <div class="search-wrap">
+      <label class="search">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Search apps, tags, developers   ( / )" autocomplete="off" spellcheck="false" aria-label="Search apps" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest">
+      </label>
+      <ul id="suggest" class="suggest" role="listbox" aria-label="Suggestions" hidden></ul>
+    </div>
+
+    <div class="seg" role="group" aria-label="Platform">
+      <button type="button" data-platform="all" aria-pressed="true">All</button>
+      <button type="button" data-platform="android" aria-pressed="false">Android</button>
+      <button type="button" data-platform="desktop" aria-pressed="false">Desktop</button>
+    </div>
+
+    <div class="actions">
+      <button type="button" id="nav-mine" class="btn ghost" aria-pressed="false">My Apps <span id="mine-count" class="count" hidden></span></button>
+      <a id="submit" class="btn" href="#" target="_blank" rel="noopener noreferrer" hidden>Submit app</a>
+      <button type="button" id="settings-btn" class="icon-btn" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+      <button type="button" id="theme-btn" class="icon-btn" aria-label="Toggle dark or light theme" title="Toggle theme">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Open-source apps, straight from GitHub.</h1>
+    <p>Pick a version, tap download. Every file comes from the project's official GitHub Release and is never re-hosted.</p>
+  </section>
+
+  <nav id="cats" class="cats" aria-label="Categories"></nav>
+
+  <div id="home" class="home"></div>
+
+  <div class="toolbar" hidden>
+    <div class="crumbs"><button type="button" id="crumb" class="btn small" hidden>&larr; Home</button><div id="result-count" class="result-count" aria-live="polite"></div></div>
+    <label class="sort">Sort
+      <select id="sort" aria-label="Sort apps">
+        <option value="stars">Most popular (stars)</option>
+        <option value="updated">Recently updated</option>
+        <option value="downloads">Most downloaded</option>
+        <option value="name">Name (A to Z)</option>
+      </select>
+    </label>
+  </div>
+
+  <div id="grid" class="grid" aria-live="polite"></div>
+  <div id="more-wrap" class="more-wrap"><button type="button" id="more" class="btn" hidden>Show more</button></div>
+  <div id="empty" class="empty" hidden></div>
+  <section id="live" class="live" hidden aria-label="GitHub search results"></section>
+</main>
+
+<footer class="footer">
+  <p>GitStore is a static index of public GitHub Releases. Downloads come directly from GitHub and are never re-hosted. Check a project's source and license before installing anything.</p>
+  <p id="generated" class="muted"></p>
+</footer>
+
+<dialog id="modal" class="modal" aria-label="App details"></dialog>
+
+<dialog id="settings" class="modal small" aria-label="Settings">
+  <form method="dialog" class="settings-form">
+    <div class="modal-bar"><h2>Settings</h2><button type="submit" class="icon-btn" aria-label="Close settings">&times;</button></div>
+    <label class="field">
+      <span>GitHub token (optional)</span>
+      <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_... or github_pat_...">
+      <small>Only used for the "Search all of GitHub" fallback, to raise GitHub's free rate limit. Use a token with <strong>no permissions</strong>. It is stored only in this browser.</small>
+    </label>
+    <div class="settings-actions">
+      <button type="button" id="token-save" class="btn primary">Save token</button>
+      <button type="button" id="data-clear" class="btn">Clear my data</button>
+    </div>
+    <small class="muted">"Clear my data" removes your token, My Apps list, download history and cached searches from this browser.</small>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<noscript><p class="noscript">GitStore needs JavaScript to search and filter the catalog.</p></noscript>
+</body>
+</html>

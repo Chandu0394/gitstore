@@ -1,0 +1,41 @@
+name: Submit an app
+description: Suggest an open-source app that publishes installers on GitHub Releases.
+title: "[Submit] "
+labels: ["submission"]
+body:
+  - type: input
+    id: repo
+    attributes:
+      label: GitHub repository
+      description: Full URL or owner/repo.
+      placeholder: https://github.com/owner/repo
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Best category
+      options:
+        - Utilities & System
+        - Privacy & Security
+        - Media & Audio
+        - Productivity & Notes
+        - Internet & Networking
+        - Developer Tools
+        - Games & Emulators
+        - Customization
+        - Education & Reading
+        - AI & Automation
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: The project is open source and its releases include an installer (.apk, .exe, .msi, .dmg, .pkg, .AppImage, .deb or .rpm).
+          required: true
+        - label: I am not asking GitStore to host any files.
+          required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else?
