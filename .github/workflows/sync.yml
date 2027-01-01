@@ -8,7 +8,7 @@ on:
     - cron: "17 */2 * * *"   # freshness sync, every 2 hours
     - cron: "43 3 * * *"     # daily refresh, 03:43 UTC
   push:
-    branches: [main]
+    branches: [main, master]   # whichever your default branch is called
     paths:                   # a site change republishes the existing catalog without syncing
       - index.html
       - styles.css
