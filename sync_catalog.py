@@ -53,6 +53,7 @@ RELEASES_FETCHED = 10        # releases read per repo (one API call)
 INDEX_VERSIONS = 3           # versions kept per app in index.json
 MAX_ASSETS_PER_VERSION = 14  # in index.json
 RELEASE_RECHECK_DAYS = 3     # re-read releases this often even if pushed_at is unchanged
+DEMAND_MAX_NEW = 20          # apps added per run because visitors searched for them
 SKIP_DAYS = 14               # do not re-check repos that had no installable files
 MAX_RATE_WAIT = 120          # longest rate-limit sleep we accept (seconds)
 NOTES_LIMIT = 2000           # release-note characters kept per release
@@ -775,6 +776,27 @@ def discover(gh: GitHub, queries: list[str], pages: int, min_stars: int, since: 
     return found
 
 
+# --------------------------------------------------------------------------- visitor demand
+
+def fetch_demand(min_searchers: int = 3, limit: int = 15) -> list[str]:
+    """Most-missed search terms from the Cloudflare Worker (/top). Needs SEARCH_LOG_URL and SEARCH_LOG_KEY.
+    Returns [] when not configured or unreachable, so the sync never fails because of it."""
+    url = os.environ.get("SEARCH_LOG_URL", "").rstrip("/")
+    key = os.environ.get("SEARCH_LOG_KEY", "")
+    if not url.startswith("https://") or not key:
+        return []
+    req = urllib.request.Request(f"{url}/top?min={min_searchers}",
+                                 headers={"Authorization": f"Bearer {key}", "User-Agent": "gitstore-sync"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            data = json.loads(r.read().decode("utf-8"))
+    except Exception as err:  # noqa: BLE001 - optional feature, never fatal
+        log(f"  demand: could not read search log ({type(err).__name__})")
+        return []
+    terms = [t["term"] for t in data.get("terms", []) if isinstance(t.get("term"), str)]
+    return terms[:limit]
+
+
 # --------------------------------------------------------------------------- main
 
 def parse_args(argv):
@@ -819,7 +841,7 @@ def main(argv=None) -> int:
     records = load_records()
     log(f"mode={args.mode} token={'yes' if token else 'no'} existing_apps={len(records)}")
 
-    stats = {"added": 0, "updated": 0, "nobin": 0, "errors": 0, "removed": 0, "blocked": 0, "skipped": 0}
+    stats = {"added": 0, "updated": 0, "nobin": 0, "errors": 0, "removed": 0, "blocked": 0, "skipped": 0, "demand": 0}
 
     # Blocklist is permanent: drop anything already in the catalog that is now blocked.
     for rid in [r for r in records if blocked(r)]:
@@ -907,6 +929,39 @@ def main(argv=None) -> int:
             else:
                 log(f"  seed {sid} skipped: {why}")
                 stats["skipped"] += 1
+
+        # Visitor demand: terms that several different visitors searched for and the catalog could not answer.
+        # Matches go through the same checks as any auto-discovered repo (stars, archived, binary, blocklist).
+        demand = fetch_demand()
+        if demand:
+            log(f"demand: {len(demand)} missed search term(s)")
+            demand_budget = min(DEMAND_MAX_NEW, max(0, args.max_total - len(records)))
+            for term in demand:
+                if demand_budget <= 0:
+                    break
+                safe_term = re.sub(r"[^a-z0-9 ._+-]", "", term.lower()).strip()
+                if not safe_term:
+                    continue
+                status, data, _ = gh.request("/search/repositories", {
+                    "q": f"{safe_term} in:name,description,topics stars:>={args.min_stars} fork:false archived:false",
+                    "sort": "stars", "order": "desc", "per_page": 5})
+                time.sleep(2.2 if gh.token else 6.5)
+                if status != 200 or not data:
+                    continue
+                for repo in data.get("items", []):
+                    fn = repo["full_name"]
+                    if fn in records or fn in processed or blocked(fn) or recently_skipped(fn):
+                        continue
+                    ok, _why = eligible_new(repo, args.min_stars)
+                    if not ok:
+                        continue
+                    before = len(records)
+                    handle(repo)
+                    if len(records) > before:
+                        demand_budget -= 1
+                        stats["demand"] += 1
+                    if demand_budget <= 0:
+                        break
 
         if args.max_refresh > 0:
             order = sorted((rid for rid in records if rid not in processed), key=st.checked)

@@ -10,6 +10,9 @@ const CONFIG = {
   pageSize: 24,
   inactiveMonths: 12,
   liveCacheHours: 3,
+  // Anonymous log of searches the catalog could not answer. Only sent when a visitor clicks
+  // "Search all of GitHub". Empty string turns it off.
+  searchLogUrl: 'https://gitstore-search.chandu0394.workers.dev/log',
 };
 
 /* ------------------------------------------------------------------ helpers */
@@ -642,6 +645,17 @@ function recordDownload(id, tag) {
 
 /* ------------------------------------------------------------------ live GitHub search fallback */
 let liveTimer = 0;
+
+// Fire-and-forget: tells the catalog what people looked for and did not find. Sends the search text only.
+function logMiss(q) {
+  if (!CONFIG.searchLogUrl || q.length > 40) return;
+  try {
+    fetch(CONFIG.searchLogUrl, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q }),
+      credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
+    }).catch(() => {});
+  } catch { /* logging is optional */ }
+}
 async function ghFetch(url) {
   const headers = { Accept: 'application/vnd.github+json' };
   if (state.token) headers.Authorization = 'Bearer ' + state.token;
@@ -700,6 +714,7 @@ function renderLive(q, items, fromCache) {
 async function runLive(q) {
   q = q.trim();
   if (!q) return;
+  logMiss(q);
   clearInterval(liveTimer);
   $('#live').hidden = false;
   $('#live').innerHTML = '<p class="muted">Searching GitHub\u2026</p>';
